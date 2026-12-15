@@ -1,1 +1,53 @@
-
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bunkerweb-autoconf
+  namespace: bunkerweb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bunkerweb-autoconf
+  template:
+    metadata:
+      labels:
+        app: bunkerweb-autoconf
+    spec:
+      serviceAccountName: sa-bunkerweb
+      nodeSelector:
+        node-type: system
+      tolerations:
+        - key: node-type
+          operator: Equal
+          value: system
+          effect: NoSchedule
+      containers:
+        - name: autoconf
+          image: bunkerity/bunkerweb-autoconf:1.6.8
+          env:
+            - name: AUTOCONF_MODE
+              value: "yes"
+            - name: KUBERNETES_MODE
+              value: "yes"
+            - name: KUBERNETES_INGRESS_CLASS
+              value: bunkerweb
+            - name: NAMESPACES
+              value: "qa"
+            - name: BUNKERWEB_SERVICE_NAME
+              value: bunkerweb
+            - name: BUNKERWEB_NAMESPACE
+              value: bunkerweb
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bunkerweb-db
+                  key: password
+            - name: DATABASE_URI
+              value: "mariadb+pymysql://bunkerweb:$(DB_PASSWORD)@mariadb:3306/db"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 400m
+              memory: 512Mi
