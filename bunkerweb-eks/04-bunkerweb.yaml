@@ -1,1 +1,40 @@
-
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: bunkerweb
+  namespace: bunkerweb
+spec:
+  selector:
+    matchLabels:
+      app: bunkerweb
+  template:
+    metadata:
+      labels:
+        app: bunkerweb
+        bunkerweb.INSTANCE: "yes"
+        bunkerweb.NAMESPACE: "bunkerweb"
+    spec:
+      nodeSelector:
+        node-type: worker
+      containers:
+        - name: bunkerweb
+          image: bunkerity/bunkerweb:1.6.8
+          env:
+            - name: AUTOCONF_MODE
+              value: "yes"
+            - name: API_WHITELIST_IP
+              value: "127.0.0.0/8 172.16.0.0/12"
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: https
+              containerPort: 8443
+            - name: api
+              containerPort: 5000
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1536Mi
