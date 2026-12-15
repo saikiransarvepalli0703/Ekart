@@ -1,9 +1,10 @@
 apiVersion: apps/v1
-kind: DaemonSet
+kind: Deployment
 metadata:
   name: bunkerweb
   namespace: bunkerweb
 spec:
+  replicas: 2
   selector:
     matchLabels:
       app: bunkerweb
@@ -11,8 +12,8 @@ spec:
     metadata:
       labels:
         app: bunkerweb
-        bunkerweb.INSTANCE: "yes"
-        bunkerweb.NAMESPACE: "bunkerweb"
+      annotations:
+        bunkerweb.io/AUTOCONF: "yes"
     spec:
       nodeSelector:
         node-type: worker
@@ -20,10 +21,17 @@ spec:
         - name: bunkerweb
           image: bunkerity/bunkerweb:1.6.8
           env:
-            - name: AUTOCONF_MODE
+            - name: KUBERNETES_MODE
+              value: "yes"
+            - name: USE_API
               value: "yes"
             - name: API_WHITELIST_IP
               value: "127.0.0.0/8 172.16.0.0/12"
+            - name: API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: bunkerweb-api
+                  key: token
           ports:
             - name: http
               containerPort: 8080
