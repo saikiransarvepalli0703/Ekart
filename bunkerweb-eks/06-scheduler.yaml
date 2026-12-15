@@ -1,1 +1,56 @@
-
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bunkerweb-scheduler
+  namespace: bunkerweb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bunkerweb-scheduler
+  template:
+    metadata:
+      labels:
+        app: bunkerweb-scheduler
+    spec:
+      nodeSelector:
+        node-type: system
+      tolerations:
+        - key: node-type
+          operator: Equal
+          value: system
+          effect: NoSchedule
+      containers:
+        - name: scheduler
+          image: bunkerity/bunkerweb-scheduler:1.6.8
+          env:
+            - name: AUTOCONF_MODE
+              value: "yes"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bunkerweb-db
+                  key: password
+            - name: DATABASE_URI
+              value: "mariadb+pymysql://bunkerweb:$(DB_PASSWORD)@mariadb:3306/db"
+            - name: USE_REDIS
+              value: "yes"
+            - name: REDIS_HOST
+              value: redis
+            - name: API_WHITELIST_IP
+              value: "127.0.0.0/8 172.16.0.0/12"
+            - name: UI_HOST
+              value: "http://bunkerweb-ui:7000"
+          volumeMounts:
+            - name: scheduler-data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 400m
+              memory: 512Mi
+      volumes:
+        - name: scheduler-data
+          emptyDir: {}
